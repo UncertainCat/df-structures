@@ -252,4 +252,14 @@ mkdir $output_dir;
     }
 }
 
-exit $errorlevel;
+# Flush and hard-exit, skipping perl global destruction: XML::LibXML /
+# XML::LibXSLT teardown segfaults (0xC0000005) at interpreter shutdown on
+# some Strawberry Perl builds (observed: 5.42.2 / Win64) even though all
+# output above has been written successfully, which poisons the build with
+# a bogus failure exit code. POSIX::_exit bypasses destructors and END
+# blocks; both handles are flushed explicitly first.
+require IO::Handle;
+STDOUT->flush();
+STDERR->flush();
+require POSIX;
+POSIX::_exit($errorlevel);
